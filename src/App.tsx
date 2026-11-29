@@ -4,12 +4,14 @@ import { getStore } from './storage/store';
 import { buildSampleLevel, SAMPLE_META } from './game/samples';
 import { EditorView } from './ui/EditorView';
 import { PlayView } from './ui/PlayView';
+import { GeneratorView } from './ui/GeneratorView';
 import './ui/styles.css';
 
 type View =
   | { kind: 'list' }
   | { kind: 'edit'; levelId?: string }
-  | { kind: 'play'; levelId: string };
+  | { kind: 'play'; levelId: string }
+  | { kind: 'generate'; sourceLevelId?: string };
 
 const store = getStore();
 
@@ -62,6 +64,7 @@ export default function App() {
           setView({ kind: 'list' });
         }}
         onPlay={(id) => setView({ kind: 'play', levelId: id })}
+        onGenerate={(id) => setView({ kind: 'generate', sourceLevelId: id })}
         showToast={showToast}
       />
     );
@@ -74,6 +77,20 @@ export default function App() {
         store={store}
         onExit={() => setView({ kind: 'list' })}
         onEdit={(id) => setView({ kind: 'edit', levelId: id })}
+        showToast={showToast}
+      />
+    );
+  }
+
+  if (view.kind === 'generate') {
+    return (
+      <GeneratorView
+        store={store}
+        sourceLevelId={view.sourceLevelId}
+        onDone={async () => {
+          await refresh();
+          setView({ kind: 'list' });
+        }}
         showToast={showToast}
       />
     );
@@ -92,17 +109,30 @@ export default function App() {
             <button className="btn primary" onClick={() => setView({ kind: 'edit' })}>
               ＋ 新建关卡
             </button>
+            <button className="btn green" onClick={() => setView({ kind: 'generate' })}>
+              ⚙ 候选关卡生成器
+            </button>
           </div>
           {levels.length === 0 ? (
-            <p className="muted">还没有关卡，可新建或从右侧载入内置样例。</p>
+            <p className="muted">还没有关卡，可新建、生成或从右侧载入内置样例。</p>
           ) : (
             <ul className="level-list">
               {levels.map((lv) => (
                 <li key={lv.id} className="level-item">
                   <div>
-                    <div>{lv.name}</div>
+                    <div>
+                      {lv.name}
+                      {lv.provenance && (
+                        <span className="tag solved" style={{ marginLeft: 8 }}>
+                          {lv.provenance.strategy === 'reverse' ? '倒推生成' : '抽样生成'} · 种子
+                          {lv.provenance.seed}
+                        </span>
+                      )}
+                    </div>
                     <div className="meta">
                       {lv.width}×{lv.height} · {lv.boxes.length} 箱 · {lv.goals.length} 目标
+                      {lv.provenance &&
+                        ` · 已证明最少 ${lv.provenance.minPushThreshold} 推以上 · 算法 v${lv.provenance.algorithmVersion}`}
                     </div>
                   </div>
                   <div className="btn-row">
@@ -111,6 +141,13 @@ export default function App() {
                     </button>
                     <button className="btn" onClick={() => setView({ kind: 'edit', levelId: lv.id })}>
                       编辑
+                    </button>
+                    <button
+                      className="btn"
+                      onClick={() => setView({ kind: 'generate', sourceLevelId: lv.id })}
+                      title="固定该关墙与目标，重新生成箱子与玩家初态"
+                    >
+                      用此墙图生成
                     </button>
                     <button className="btn danger" onClick={() => removeLevel(lv.id)}>
                       删除

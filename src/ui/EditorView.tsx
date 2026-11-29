@@ -16,6 +16,7 @@ interface EditorViewProps {
   store: WorkbenchStore;
   onDone: () => void;
   onPlay: (id: string) => void;
+  onGenerate: (id: string) => void;
   showToast: (msg: string) => void;
 }
 
@@ -28,7 +29,7 @@ const TOOLS: { key: EditorTool; label: string }[] = [
   { key: 'erase', label: '擦除' },
 ];
 
-export function EditorView({ levelId, store, onDone, onPlay, showToast }: EditorViewProps) {
+export function EditorView({ levelId, store, onDone, onPlay, onGenerate, showToast }: EditorViewProps) {
   const [name, setName] = useState('未命名关卡');
   const [width, setWidth] = useState(9);
   const [height, setHeight] = useState(7);
@@ -199,6 +200,14 @@ export function EditorView({ levelId, store, onDone, onPlay, showToast }: Editor
                 onClick={() => void save(true)}
               >
                 保存并试玩
+              </button>
+              <button
+                className="btn"
+                disabled={!loadedId}
+                title={loadedId ? '固定墙与目标，生成新的箱子与玩家初态' : '请先保存关卡，再用其墙图生成'}
+                onClick={() => loadedId && onGenerate(loadedId)}
+              >
+                用当前墙图生成
               </button>
               <button className="btn" onClick={onDone}>
                 返回

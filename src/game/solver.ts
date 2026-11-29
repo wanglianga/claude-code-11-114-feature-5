@@ -1,6 +1,6 @@
 import type { LevelData, PushStep, SolveResult } from './types';
 import { DIR_VECTORS, addDir, posEqual, posToIdx, type Dir, type Pos } from './dirs';
-import { findWalkPath, reachableRegion } from './board';
+import { findWalkPath, isCornerDeadlock, reachableRegion } from './board';
 
 /**
  * 最少推动求解器。
@@ -51,28 +51,8 @@ const scorePartial = (
 ): number => node.boxes.reduce((n, b) => n + (goalSet.has(posToIdx(b, width)) ? 1 : 0), 0);
 
 /**
- * 角部死锁（保守且可靠的剪枝）：箱子停在非目标格，且其水平方向与垂直方向
- * 各至少有一堵墙，则该箱永远无法再被推动，局面无解。不做任何可能误判的剪枝。
+ * 角部死锁剪枝复用 board.isCornerDeadlock，保证生成器与求解器判定一致。
  */
-const isCornerDeadlock = (
-  box: Pos,
-  base: LevelData['base'],
-  width: number,
-  height: number,
-  goalSet: Set<number>,
-): boolean => {
-  const idx = posToIdx(box, width);
-  if (goalSet.has(idx)) return false;
-  const wall = (p: Pos): boolean => {
-    if (p.x < 0 || p.y < 0 || p.x >= width || p.y >= height) return true;
-    return base[posToIdx(p, width)] === 'wall';
-  };
-  const horizontalBlock =
-    wall({ x: box.x - 1, y: box.y }) || wall({ x: box.x + 1, y: box.y });
-  const verticalBlock =
-    wall({ x: box.x, y: box.y - 1 }) || wall({ x: box.x, y: box.y + 1 });
-  return horizontalBlock && verticalBlock;
-};
 
 export interface SolveOptions {
   /** 最多展开的状态数预算；耗尽即报 budget，不宣称无解。 */

@@ -252,6 +252,15 @@ export function PlayView({ levelId, store, onExit, onEdit, showToast }: PlayView
       </header>
       <div className="layout">
         <section className="panel">
+          {level.provenance && (
+            <div className="provenance-banner">
+              候选生成 · <b>{level.provenance.strategy === 'reverse' ? '倒推拉箱' : '随机抽样'}</b>
+              {' · '}种子 <b>{level.provenance.seed}</b> · 最少推动门槛{' '}
+              <b>{level.provenance.minPushThreshold}</b> · 预算 {level.provenance.budget} · 构造{' '}
+              {level.provenance.constructedPushes} 推（不代替证明） · 算法 v
+              {level.provenance.algorithmVersion} · 同种子复跑可解释本关
+            </div>
+          )}
           <BoardCanvas
             mode="play"
             level={level}

@@ -7,6 +7,38 @@ import type { Dir, Pos } from './dirs';
  */
 export type CellType = 'wall' | 'floor';
 
+/** 候选生成策略：倒推拉箱（创作态）或随机抽样后正向验证。 */
+export type GenerateStrategy = 'reverse' | 'random';
+
+/** 候选在一次生成批次中的处置结论。 */
+export type CandidateVerdict =
+  | 'accepted' // 已证明合法、未完成、有解且最少推动达到门槛
+  | 'rejected' // 被某条规则拦截（拒因见 rejectReason）
+  | 'pending'; // 预算耗尽仍未完成验证，证据不足，不算无解也不入选
+
+/**
+ * 候选出身与可复现证据。随正式关卡一起保存：
+ * 同种子 + 同算法版本 + 同参数复跑，应能解释同一候选的产生过程。
+ */
+export interface LevelProvenance {
+  strategy: GenerateStrategy;
+  /** 作者给定的原始种子（字符串形式，数字种子也转字符串保存）。 */
+  seed: string;
+  /** 生成器算法版本，见 rng.ALGORITHM_VERSION。 */
+  algorithmVersion: string;
+  /** 作者设定的最少推动门槛。 */
+  minPushThreshold: number;
+  /** 作者设定的求解器状态预算。 */
+  budget: number;
+  /** 倒推构造或抽样所用的推动/尝试序号，便于定位候选。 */
+  attemptIndex: number;
+  /**
+   * 倒推策略记录的拉箱步数（构造长度）。它只是构造过程，不能代替难度证明；
+   * 随机抽样策略为 0。
+   */
+  constructedPushes: number;
+}
+
 export interface LevelData {
   id: string;
   name: string;
@@ -18,6 +50,8 @@ export interface LevelData {
   goals: Pos[];
   player: Pos;
   boxes: Pos[];
+  /** 由候选生成器产出的关卡携带出身证据；手工/样例关卡无此字段。 */
+  provenance?: LevelProvenance;
   createdAt: number;
   updatedAt: number;
 }

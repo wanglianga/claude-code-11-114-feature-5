@@ -29,6 +29,31 @@ export const allBoxesOnGoals = (boxes: Pos[], goals: Pos[]): boolean => {
 export const goalCoverage = (boxes: Pos[], goals: Pos[]): boolean[] =>
   goals.map((g) => hasBox(boxes, g));
 
+/**
+ * 角部死锁（保守且可靠的判定）：箱子停在非目标格，且其水平方向与垂直方向
+ * 各至少有一堵墙（出界也按墙处理），则该箱永远无法再被推动，局面无解。
+ * 求解器剪枝与候选生成器的“角落无解”拦截共用同一实现，结论保持一致。
+ */
+export const isCornerDeadlock = (
+  box: Pos,
+  base: CellType[],
+  width: number,
+  height: number,
+  goalSet: Set<number>,
+): boolean => {
+  const idx = posToIdx(box, width);
+  if (goalSet.has(idx)) return false;
+  const wall = (p: Pos): boolean => {
+    if (!inBounds(p, width, height)) return true;
+    return base[posToIdx(p, width)] === 'wall';
+  };
+  const horizontalBlock =
+    wall({ x: box.x - 1, y: box.y }) || wall({ x: box.x + 1, y: box.y });
+  const verticalBlock =
+    wall({ x: box.x, y: box.y - 1 }) || wall({ x: box.x, y: box.y + 1 });
+  return horizontalBlock && verticalBlock;
+};
+
 export interface Occupancy {
   boxSet: Set<number>;
   wallSet: Set<number>;
